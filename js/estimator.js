@@ -85,6 +85,7 @@ async function runAiEstimate() {
     return;
   }
   lastEstimate = estimate;
+  api('api/admin.php?action=audits', { method: 'POST', body: JSON.stringify({ appliances: found, options: { systemType: sysType, propertyType: /office|business|commercial/i.test(text) ? 'Commercial' : /farm|industrial|factory|weld/i.test(text) ? 'Industrial' : 'Domestic' }, estimate, contact: tokenUser() ? { name: tokenUser().name, email: tokenUser().email, phone: tokenUser().phone } : {} }) }).catch(() => { });
   $('aiResult').classList.remove('hidden');
   $('aiResult').innerHTML = `<p class="text-sm text-slate-400 mb-4">Detected loads: <b class="text-slate-200">${found.map(f => f.name).join(', ')}</b> · mode: <b class="text-sola-400">${sysType}</b></p>`;
   const wrap = document.createElement('div');

@@ -4,18 +4,16 @@
 
 define('DB_HOST', 'localhost');
 define('DB_NAME', 'solabliss_db');
-define('DB_USER', 'your_db_username');
-define('DB_PASS', 'your_db_password');
+define('DB_USER', 'root');
+define('DB_PASS', '');
 define('DB_CHARSET', 'utf8mb4');
 
 // Secret key for JWT tokens (generate a random string)
-define('JWT_SECRET', 'your-secret-key-change-this-in-production');
+define('JWT_SECRET', 'aadefa385d9af2984f44bc54f69bb3aa3375132d2752ba98cf792c4909219294');
 
 // Site configuration
-// For root domain: define('SITE_URL', 'https://yourdomain.com');
-// For subdirectory: define('SITE_URL', 'https://yourdomain.com/solablisszimbabwe.co.zw');
-define('SITE_URL', 'https://yourdomain.com/solablisszimbabwe.co.zw');
-define('UPLOAD_DIR', __DIR__ . '/public/img/uploads');
+define('SITE_URL', 'https://solablisszimbabwe.co.zw');
+define('UPLOAD_DIR', __DIR__ . '/img/uploads');
 
 // Create database connection
 function getDB() {
@@ -31,7 +29,8 @@ function getDB() {
             ];
             $pdo = new PDO($dsn, DB_USER, DB_PASS, $options);
         } catch (PDOException $e) {
-            die("Database connection failed: " . $e->getMessage());
+            error_log('Solabliss DB connection failed: ' . $e->getMessage());
+            errorResponse('Database connection failed. Please check server configuration.', 500);
         }
     }
     
@@ -62,16 +61,116 @@ function getJsonInput() {
     return json_decode($input, true) ?? [];
 }
 
-// Get authenticated user from session
+function base64UrlEncode($data) {
+    return rtrim(strtr(base64_encode($data), '+/', '-_'), '=');
+}
+
+function base64UrlDecode($data) {
+    $data = strtr($data, '-_', '+/');
+    $pad = strlen($data) % 4;
+    if ($pad) $data .= str_repeat('=', 4 - $pad);
+    return base64_decode($data, true);
+}
+
+function createAuthToken($user) {
+    $payload = [
+        'id' => (int)$user['id'],
+        'name' => $user['name'],
+        'email' => $user['email'],
+        'role' => $user['role'],
+        'exp' => time() + (7 * 24 * 60 * 60)
+    ];
+    $encoded = base64UrlEncode(json_encode($payload));
+    $signature = base64UrlEncode(hash_hmac('sha256', $encoded, JWT_SECRET, true));
+    return $encoded . '.' . $signature;
+}
+
+function getBearerToken() {
+    $headers = [];
+    foreach ($_SERVER as $key => $value) {
+        if (strpos($key, 'HTTP_') === 0) {
+            $headers[str_replace('_', '-', substr($key, 5))] = $value;
+        }
+    }
+    $auth = $headers['AUTHORIZATION'] ?? ($_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '');
+    if (preg_match('/Bearer\s+(.+)/i', $auth, $m)) {
+        return trim($m[1]);
+    }
+    return '';
+}
+
+function verifyAuthToken($token) {
+    $parts = explode('.', $token);
+    if (count($parts) !== 2) return null;
+    [$encoded, $signature] = $parts;
+    $expected = base64UrlEncode(hash_hmac('sha256', $encoded, JWT_SECRET, true));
+    if (!hash_equals($expected, $signature)) return null;
+    $payload = json_decode(base64UrlDecode($encoded), true);
+    if (!$payload || empty($payload['id']) || empty($payload['exp']) || $payload['exp'] < time()) return null;
+    return $payload;
+}
+
+// Get authenticated user from bearer token or session
 function getAuthUser() {
+    $token = getBearerToken();
+    if ($token) {
+        $payload = verifyAuthToken($token);
+        if (!$payload) return null;
+        $pdo = getDB();
+        $stmt = $pdo->prepare("SELECT id, name, email, phone, role FROM users WHERE id = ?");
+        $stmt->execute([$payload['id']]);
+        $user = $stmt->fetch();
+        return $user ?: null;
+    }
+
     if (!isset($_SESSION['user_id'])) {
         return null;
     }
-    
+
     $pdo = getDB();
-    $stmt = $pdo->prepare("SELECT id, name, email, role FROM users WHERE id = ?");
+    $stmt = $pdo->prepare("SELECT id, name, email, phone, role FROM users WHERE id = ?");
     $stmt->execute([$_SESSION['user_id']]);
-    return $stmt->fetch();
+    return $stmt->fetch() ?: null;
+}
+
+function requireAuth($roles = null) {
+    $user = getAuthUser();
+    if (!$user) {
+        errorResponse('Unauthorized', 401);
+    }
+    if ($roles && !in_array($user['role'], (array)$roles, true)) {
+        errorResponse('Forbidden', 403);
+    }
+    return $user;
+}
+
+function getDefaultSettings() {
+    return [
+        'company_name' => 'Solabliss',
+        'legal_name' => 'Solabliss Zimbabwe Pvt Ltd',
+        'tagline' => 'Engineered Renewable Energy Solutions',
+        'email' => 'sales@solablisszimbabwe.co.zw',
+        'phone' => '+263 788 684 425',
+        'phone_alt' => '+263779200260',
+        'whatsapp' => '263788684425',
+        'address' => '24 Midlothian Avenue, Eastlea, Harare',
+        'tax_reg' => '2001833427 : 24919A0212025',
+        'currency' => 'USD',
+        'vat_rate' => '15.5',
+        'quote_validity_days' => '5',
+        'payment_terms' => "Preferably we accept once off payment but not limited to installments after a deposit.\nWe don't do Cash ON Delivery services.",
+        'quote_note' => 'Please note that all quotations from Solabliss are valid for 5 days from the day of issuance in that period we wish to hear from you for confirmation and way forward. Our combo packages comes with a workmanship warranty of 12 months and after sale support of a lifetime.',
+        'price_panel_per_w' => '0.32',
+        'panel_unit_w' => '550',
+        'price_battery_kwh' => '280',
+        'price_inverter_per_w' => '0.22',
+        'price_controller' => '180',
+        'price_bos_pct' => '12',
+        'price_install_pct' => '15',
+        'price_margin_pct' => '10',
+        'default_sun_hours' => '5.2',
+        'labour_base' => '150'
+    ];
 }
 
 // Check if user is admin

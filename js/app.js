@@ -2,12 +2,21 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const api = async (path, opts = {}) => {
-  const r = await fetch(path, { ...opts, headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) } });
+  const token = localStorage.getItem('sola_token');
+  const r = await fetch(path, { ...opts, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}), ...(opts.headers || {}) } });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(d.error || 'Request failed');
   return d;
 };
 const authToken = () => localStorage.getItem('sola_token');
+const tokenUser = () => {
+  const t = authToken();
+  if (!t) return null;
+  try {
+    const part = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    return JSON.parse(atob(part + '='.repeat((4 - part.length % 4) % 4)));
+  } catch { return null; }
+};
 const fmt = n => '$' + Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 const toast = m => { const t = $('toast'); if (!t) return alert(m); t.textContent = m; t.classList.remove('hidden'); setTimeout(() => t.classList.add('hidden'), 3000); };
 
@@ -23,18 +32,18 @@ const SERVICES = [
 ];
 
 // ---------- session tracking ----------
-// (function track() {
-//   try {
-//     let sess = sessionStorage.getItem('sola_sess');
-//     if (!sess) { sess = crypto.randomUUID(); sessionStorage.setItem('sola_sess', sess); }
-//     fetch('api/track.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ session: sess, path: location.pathname, referrer: document.referrer }) });
-//   } catch { }
-// })();
+(function track() {
+  try {
+    let sess = sessionStorage.getItem('sola_sess');
+    if (!sess) { sess = crypto.randomUUID(); sessionStorage.setItem('sola_sess', sess); }
+    fetch('api/track.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ session: sess, path: location.pathname, referrer: document.referrer }) });
+  } catch { }
+})();
 
 // ---------- shell injection (nav + footer + auth modal + toast) ----------
 const NAV_LINKS = [
   ['index.html', 'Home'], ['services.html', 'Services'], ['projects.html', 'Projects'],
-  ['products.html', 'Products'], ['sizing.html', 'System Sizing']
+  ['products.html', 'Products'], ['sizing.html', 'System Sizing'], ['estimator.html', 'AI Estimator']
 ];
 document.addEventListener('DOMContentLoaded', async () => {
   SETTINGS = await api('api/settings.php').catch(() => ({}));
@@ -102,19 +111,19 @@ document.addEventListener('DOMContentLoaded', async () => {
       </div>
     </div>
   </footer>
-  <div id="authModal" class="hidden fixed inset-0 z-[60] bg-black/70 backdrop-blur-sm grid place-items-center p-4">
-    <div class="card w-full max-w-sm">
+  <div id="authModal" class="hidden fixed inset-0 z-[60] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="card w-full max-w-sm max-h-[90vh] overflow-y-auto text-slate-200">
       <div class="flex justify-between items-center mb-5">
         <h3 class="font-semibold text-lg text-white" id="authTitle">Sign in</h3>
-        <button onclick="authModal.classList.add('hidden')" class="text-slate-400 hover:text-white text-2xl leading-none">×</button>
+        <button onclick="authModal.classList.add('hidden')" class="text-slate-400 hover:text-white text-2xl leading-none" aria-label="Close">×</button>
       </div>
       <div id="regFields" class="hidden space-y-3">
-        <input id="aName" placeholder="Full name" class="input">
-        <input id="aPhone" placeholder="Phone" class="input">
+        <input id="aName" placeholder="Full name" class="input" autocomplete="name">
+        <input id="aPhone" placeholder="Phone" class="input" autocomplete="tel">
       </div>
-      <input id="aEmail" placeholder="Email" class="input mb-3">
-      <input id="aPassword" type="password" placeholder="Password" class="input">
-      <button onclick="submitAuth()" id="authSubmit" class="btn-primary btn mt-4 w-full !py-2.5 !text-sm">Sign in</button>
+      <input id="aEmail" placeholder="Email" class="input mb-3" autocomplete="email">
+      <input id="aPassword" type="password" placeholder="Password" class="input" autocomplete="current-password">
+      <button onclick="submitAuth()" id="authSubmit" class="btn btn-primary mt-4 w-full !py-2.5 !text-sm">Sign in</button>
       <p class="mt-4 text-[13px] text-slate-500 text-center">
         <span id="authToggleText">No account?</span>
         <button onclick="toggleAuthMode()" class="text-sola-400 font-medium" id="authToggleBtn">Create one</button>
@@ -158,7 +167,7 @@ async function submitAuth() {
 }
 function refreshNavAuth() {
   const t = authToken();
-  let u = null; try { u = t ? JSON.parse(atob(t.split('.')[0])) : null } catch { }
+  const u = tokenUser();
   const b = $('navAuthBtn');
   if (b) b.textContent = u ? `👤 ${u.name.split(' ')[0]}` : 'Sign in';
 }
@@ -275,7 +284,7 @@ async function submitQuoteRequest() {
   const extras = [$('qmAddr').value.trim() && `Site: ${$('qmAddr').value.trim()}`, $('qmNotes').value.trim()].filter(Boolean).join(' | ');
   $('qmSubmit').disabled = true; $('qmSubmit').textContent = 'Sending…';
   try {
-    const u = authToken() ? JSON.parse(atob(authToken().split('.')[0])) : null;
+    const u = tokenUser();
     const r = await api('api/admin.php?action=quotes', {
       method: 'POST',
       body: JSON.stringify({

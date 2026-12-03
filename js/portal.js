@@ -8,9 +8,9 @@
       <button onclick="openAuth()" class="btn btn-primary !px-6 !py-2.5 !text-sm">Sign in</button></div>`;
     return;
   }
-  let user = null; try { user = JSON.parse(atob(authToken().split('.')[0])); } catch { }
+  const user = tokenUser();
   try {
-    const [quotes, invoices] = await Promise.all([api('/api/my/quotes'), api('/api/my/invoices')]);
+    const [quotes, invoices] = await Promise.all([api('api/my.php?action=quotes'), api('api/my.php?action=invoices')]);
     el.innerHTML = `
       <div class="flex items-center justify-between mb-6">
         <p class="text-sm text-slate-400">Signed in as <b class="text-white">${esc(user?.name || '')}</b></p>

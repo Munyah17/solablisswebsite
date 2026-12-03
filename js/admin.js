@@ -1,6 +1,14 @@
 // Solabliss admin panel
 const $el = id => document.getElementById(id);
 const tok = () => localStorage.getItem('sola_admin_token');
+const tokenUser = () => {
+  const t = tok();
+  if (!t) return null;
+  try {
+    const part = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    return JSON.parse(atob(part + '='.repeat((4 - part.length % 4) % 4)));
+  } catch { return null; }
+};
 
 // ---------- dark/light mode toggle ----------
 const themeSwitch = $el('themeSwitch');
@@ -19,7 +27,7 @@ themeSwitch.addEventListener('change', () => {
   }
 });
 const api = async (p, o = {}) => {
-  const r = await fetch(p, { ...o, headers: { 'Content-Type': 'application/json', ...(o.headers || {}) } });
+  const r = await fetch(p, { ...o, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok(), ...(o.headers || {}) } });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(d.error || 'Request failed');
   return d;
@@ -32,8 +40,9 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 async function login() {
   try {
     const r = await fetch('api/auth.php?action=login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: $el('lEmail').value, password: $el('lPass').value }) });
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.error);
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || `Login failed (${r.status})`);
+    if (!d.token || !d.user) throw new Error(d.error || 'Login failed');
     if (d.user.role === 'client') throw new Error('Staff account required');
     localStorage.setItem('sola_admin_token', d.token);
     enterShell();
@@ -43,7 +52,7 @@ function logout() { localStorage.removeItem('sola_admin_token'); location.reload
 let COMPANY = {};
 function enterShell() {
   $el('loginGate').classList.add('hidden'); $el('adminShell').classList.remove('hidden');
-  try { const u = JSON.parse(atob(tok().split('.')[0])); if (u.role === 'admin') $el('navFuture').classList.remove('hidden'); } catch { }
+  const u = tokenUser(); if (u?.role === 'admin') $el('navFuture').classList.remove('hidden');
   api('api/admin.php?action=settings').then(s => COMPANY = s).catch(() => { });
   nav('dash');
 }
@@ -242,7 +251,7 @@ async function saveDoc() {
     await api(`api/admin.php?action=quotes/${window._docId}`, { method: 'PUT', body: JSON.stringify({ client_name: client.name, client_email: client.email, client_phone: client.phone, items, systemType: $el('dSys')?.value || '', status: $el('dStatus')?.value || 'Draft', notes: dNotes.value }) });
     toast('Quotation updated'); window._docId = null; modal.classList.add('hidden'); renderQuotes();
   } else {
-    const r = await api('/api/quotes', { method: 'POST', body: JSON.stringify({ client, items, systemType: $el('dSys')?.value || '', status: $el('dStatus')?.value || 'Sent', notes: dNotes.value }) });
+    const r = await api('api/admin.php?action=quotes', { method: 'POST', body: JSON.stringify({ client, items, systemType: $el('dSys')?.value || '', status: $el('dStatus')?.value || 'Sent', notes: dNotes.value }) });
     toast(`Quote ${r.ref} created`); modal.classList.add('hidden'); renderQuotes();
   }
 }
@@ -384,7 +393,7 @@ async function uploadProjectImg(input) {
       img.src = URL.createObjectURL(file);
     });
     toast('Uploading…');
-    const r = await api('/api/admin/upload', { method: 'POST', body: JSON.stringify({ data: dataUrl }) });
+    const r = await api('api/admin.php?action=upload', { method: 'POST', body: JSON.stringify({ data: dataUrl }) });
     pImage.value = r.path; pImgPrev.src = r.path;
     toast('Photo uploaded');
   } catch (e) { toast(e.message || 'Upload failed'); }
@@ -647,7 +656,7 @@ function uploadSignature(input) {
   const rd = new FileReader();
   rd.onload = async () => {
     try {
-      const r = await api('/api/admin/upload', { method: 'POST', body: JSON.stringify({ data: rd.result }) });
+      const r = await api('api/admin.php?action=upload', { method: 'POST', body: JSON.stringify({ data: rd.result }) });
       const img = $el('sigPreview');
       img.src = '/' + r.path; img.style.display = '';
       $el('set_signature_png').value = r.path;
@@ -1127,7 +1136,7 @@ async function renderFinance() {
 // ---------- future energy (admin only) ----------
 async function renderFuture() {
   let f;
-  try { f = await api('/api/admin/future'); } catch (e) { $el('page').innerHTML = `<h1 class="page-h">Future Energy</h1><p class="text-red-400">${esc(e.message)} — admin role required.</p>`; return; }
+  try { f = await api('api/admin.php?action=future'); } catch (e) { $el('page').innerHTML = `<h1 class="page-h">Future Energy</h1><p class="text-red-400">${esc(e.message)} — admin role required.</p>`; return; }
   const icons = { energy_sharing: '🔁', community_banks: '🏘️', microgrids: '🕸️', energy_exports: '⚡', efficiency: '📉' };
   $el('page').innerHTML = `<h1 class="page-h">Future Energy — Vision Board <span class="badge bg-purple-500/20 text-purple-300 ml-3">admin only · not live</span></h1>
     <p class="text-slate-400 text-sm -mt-4 mb-8 max-w-2xl">The long-term roadmap for Solabliss. These capabilities are not yet operational — this space is where we design and plan them.</p>

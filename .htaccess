@@ -1,7 +1,11 @@
 # Solabliss - Apache Configuration for cPanel
 
-# Set base directory for subdirectory deployment
-RewriteBase /solablisszimbabwe.co.zw
+# Site is deployed at the domain root: solablisszimbabwe.co.zw
+RewriteBase /
+
+# Pass Authorization header through to PHP (needed for bearer tokens)
+RewriteCond %{HTTP:Authorization} .
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 
 # Redirect to HTTPS (uncomment on production)
 # RewriteCond %{HTTPS} off
@@ -15,15 +19,25 @@ RewriteBase /solablisszimbabwe.co.zw
 </IfModule>
 
 # Protect sensitive files
-<FilesMatch "^(config\.php|seed\.php|database\.sql)$">
-    Order Allow,Deny
-    Deny from all
+<FilesMatch "^(config\.php|seed\.php|database\.sql|solabliss_import\.sql|generate_hash\.php)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order Allow,Deny
+        Deny from all
+    </IfModule>
 </FilesMatch>
 
 # Protect .env files
 <FilesMatch "^\.env">
-    Order Allow,Deny
-    Deny from all
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order Allow,Deny
+        Deny from all
+    </IfModule>
 </FilesMatch>
 
 # Enable compression

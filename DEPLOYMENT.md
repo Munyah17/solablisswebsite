@@ -31,9 +31,11 @@ Upload all files from the project directory to your cPanel folder. The location 
 │   ├── appliances.php
 │   ├── auth.php
 │   ├── estimate.php
+│   ├── my.php
 │   ├── products.php
 │   ├── projects.php
-│   └── settings.php
+│   ├── settings.php
+│   └── track.php
 ├── css/
 │   └── style.css
 ├── js/
@@ -61,14 +63,13 @@ Upload all files from the project directory to your cPanel folder. The location 
 ├── admin.html
 ├── config.php
 ├── contact.html
-├── database.sql
+├── solabliss_import.sql
 ├── estimator.html
 ├── estimator.php
 ├── index.html
 ├── portal.html
 ├── products.html
 ├── projects.html
-├── seed.php
 ├── services.html
 ├── sizing.html
 ├── DEPLOYMENT.md
@@ -96,34 +97,35 @@ Replace `/solablisszimbabwe.co.zw` with your actual subdirectory path.
 4. Create a new database user with a strong password
 5. Add the user to the database with **ALL PRIVILEGES**
 
-### 3. Import Database Schema
+### 3. Import Database + Seed Data
 
 1. Go to **phpMyAdmin** in cPanel
 2. Select your newly created database
 3. Click **Import** tab
-4. Upload the `database.sql` file from the project
+4. Upload `solabliss_import.sql` from the project
 5. Click **Go** to import
 
-This will create all required tables:
-- users
-- projects
+This single file creates all required tables and seeds the initial data:
+- admin user
 - appliances
-- quotes, quote_items
-- invoices, invoice_items, payments
-- messages
+- projects
+- products
 - settings
 - leads
-- products
-- And more...
+- net metering records
+
+Do not import it into a database that already contains live data unless you intend to add duplicate seed rows.
 
 ### 4. Configure Database Connection
 
 Edit `config.php` in the root directory:
 
 ```php
+// cPanel prefixes database and user names with your account username.
+// Use the FULL names shown in cPanel > MySQL Databases, e.g. cpaneluser_solabliss.
 define('DB_HOST', 'localhost');
-define('DB_NAME', 'your_actual_database_name');
-define('DB_USER', 'your_actual_db_username');
+define('DB_NAME', 'your_full_cpanel_db_name');
+define('DB_USER', 'your_full_cpanel_db_user');
 define('DB_PASS', 'your_actual_db_password');
 define('DB_CHARSET', 'utf8mb4');
 
@@ -132,32 +134,25 @@ define('JWT_SECRET', 'your-secret-key-change-this-in-production');
 
 // Site configuration
 define('SITE_URL', 'https://yourdomain.com');
-define('UPLOAD_DIR', __DIR__ . '/public/img/uploads');
+define('UPLOAD_DIR', __DIR__ . '/img/uploads');
 ```
 
 **Security:** Change `JWT_SECRET` to a random 32+ character string.
 
-### 5. Seed Initial Data
+### 5. Post-Import Security
 
-Run the seeding script to populate initial data:
+`solabliss_import.sql` already created the schema and seed data, so `seed.php` is not required for a fresh deployment.
 
-1. Open your browser and visit: `https://yourdomain.com/seed.php`
-2. This will create:
-   - Admin user (admin@solabliss.com / admin123)
-   - Sample appliances
-   - Sample projects
-   - Sample products
-   - Default settings
-   - Sample leads and net metering data
-
-3. **Important:** Delete `seed.php` and `database.sql` after successful seeding for security.
+1. Delete `solabliss_import.sql` from the server after a successful import.
+2. If you uploaded `database.sql` or `seed.php` for an existing database, delete them after use.
+3. Change the admin password immediately after first login.
 
 ### 6. Secure Sensitive Files
 
 The `.htaccess` file already protects sensitive files, but verify:
 - `config.php` is not accessible via browser
-- `seed.php` is deleted after use
-- `database.sql` is deleted after use
+- `solabliss_import.sql` is deleted after import
+- `seed.php` / `database.sql` are deleted if present
 
 ### 7. Set File Permissions
 
@@ -165,7 +160,7 @@ Ensure proper permissions:
 
 - Directories: `755`
 - PHP files: `644`
-- Upload directory (`public/img/uploads`): `755`
+- Upload directory (`img/uploads`): `755`
 
 ### 8. Test the Application
 
@@ -173,7 +168,7 @@ Ensure proper permissions:
 2. Test public pages (Home, Services, Projects, Products)
 3. Test sizing wizard and estimator
 4. Access admin panel: `https://yourdomain.com/admin.html`
-5. Login with: `admin@solabliss.com` / `admin123`
+5. Login with the admin credentials created by `solabliss_import.sql`
 6. **Change the admin password immediately**
 
 ### 9. Configure SSL (Recommended)
@@ -190,23 +185,24 @@ Ensure proper permissions:
 ## Directory Structure After Deployment
 
 ```
-public_html/
+public_html/  (or your subdirectory)
 ├── api/                    # PHP API endpoints
 │   ├── admin.php          # Admin operations (users, quotes, invoices, etc.)
 │   ├── appliances.php     # Appliance catalog
-│   ├── auth.php           # Authentication (login, register, logout)
+│   ├── auth.php           # Authentication (login, register, logout, me)
 │   ├── estimate.php       # Solar estimator calculations
+│   ├── my.php             # Client portal quotes/invoices
 │   ├── products.php       # Product catalog
 │   ├── projects.php       # Project portfolio
-│   └── settings.php      # Site settings
-├── public/                # Frontend files
-│   ├── *.html            # HTML pages
-│   ├── css/              # Stylesheets
-│   ├── js/               # JavaScript files
-│   └── img/              # Images
-├── .htaccess             # Apache configuration
-├── config.php            # Database & app configuration
-└── estimator.php         # Estimation logic
+│   ├── settings.php       # Site settings
+│   └── track.php          # Visitor analytics
+├── *.html                 # Public/admin/portal pages
+├── css/                   # Stylesheets
+├── js/                    # JavaScript files
+├── img/                   # Images + uploads
+├── .htaccess              # Apache configuration
+├── config.php             # Database & app configuration
+└── estimator.php          # Estimation logic
 ```
 
 ## API Endpoints
@@ -217,9 +213,15 @@ public_html/
 - `GET /api/settings.php` - Get site settings
 - `GET /api/appliances.php` - Get appliance catalog
 - `POST /api/estimate.php` - Run solar estimate
+- `POST /api/track.php` - Record visitor analytics
 - `POST /api/auth.php?action=login` - User login
 - `POST /api/auth.php?action=register` - User registration
 - `POST /api/auth.php?action=logout` - User logout
+- `GET /api/auth.php?action=me` - Current user
+
+### Client portal APIs (requires client/staff/admin token)
+- `GET /api/my.php?action=quotes` - Client quotes
+- `GET /api/my.php?action=invoices` - Client invoices
 
 ### Admin APIs (requires authentication)
 - `GET /api/admin.php?action=dashboard` - Dashboard stats
@@ -261,15 +263,15 @@ public_html/
 
 ### Images Not Loading
 - Check file paths in HTML/JS
-- Verify `img/` directory exists in `public/`
+- Verify `img/` directory exists in the site root
 - Check file permissions
 
 ## Security Checklist
 
-- [ ] Changed default admin password
+- [ ] Changed the imported admin password
 - [ ] Set strong `JWT_SECRET` in `config.php`
-- [ ] Deleted `seed.php` after deployment
-- [ ] Deleted `database.sql` after deployment
+- [ ] Deleted `solabliss_import.sql` after import
+- [ ] Deleted `seed.php` / `database.sql` if present
 - [ ] Enabled SSL/HTTPS
 - [ ] Verified `.htaccess` is protecting sensitive files
 - [ ] Set proper file permissions
@@ -280,7 +282,7 @@ public_html/
 ### Regular Backups
 - Use cPanel backup feature to schedule daily backups
 - Export database via phpMyAdmin periodically
-- Keep a copy of `database.sql` for reference
+- Keep a copy of `solabliss_import.sql` for reference
 
 ### Updating Content
 - Projects, products, and settings can be updated via admin panel

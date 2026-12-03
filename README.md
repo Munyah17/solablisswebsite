@@ -4,10 +4,10 @@ Full webapp for Solabliss, an engineering company specialising in renewable ener
 
 ## Stack
 
-- **Backend:** Node.js + Express, built-in SQLite (`node:sqlite`) — zero native deps
-- **Auth:** HMAC-signed bearer tokens, bcrypt password hashing
-- **Frontend:** Vanilla JS + Tailwind (CDN), single-page public site + admin panel
-- **Estimator:** rule-based AI-style sizing engine (`estimator.js`) — energy audit → inverter/battery/array sizing → priced BOM with explainable rationale
+- **Backend:** PHP 7.4+ / 8.x with PDO MySQL
+- **Auth:** HMAC-signed bearer tokens, bcrypt password hashing, PHP session fallback
+- **Frontend:** Vanilla JS + Tailwind (CDN), public site + admin panel + client portal
+- **Estimator:** rule-based sizing engine (`estimator.php`) — energy audit → inverter/battery/array sizing → priced BOM with explainable rationale
 
 ## Features
 
@@ -34,17 +34,19 @@ Full webapp for Solabliss, an engineering company specialising in renewable ener
 
 ## Run
 
-```powershell
-npm install
-npm start
-# → http://localhost:3000        admin: /admin.html
-```
+Deploy to any PHP/MySQL host (cPanel/Apache recommended), create the MySQL database in cPanel, import `solabliss_import.sql` in phpMyAdmin, then configure `config.php`.
 
-**Default admin:** `admin@solabliss.com` / `admin123` (change in User Management)
+- Public site: `/index.html`
+- Admin panel: `/admin.html`
+- Client portal: `/portal.html`
 
-## Env
+**Admin login:** `admin@solabliss.com` with the password set in `solabliss_import.sql` (change after first login)
 
-- `PORT` — default 3000
-- `SOLABLISS_SECRET` — token signing secret (auto-generated if unset; set it in production)
+## Env / config
 
-Database file: `solabliss.db` (auto-created & seeded on first run).
+- `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS` — MySQL credentials in `config.php`
+- `JWT_SECRET` — token signing secret (must be changed from the placeholder in production)
+- `SITE_URL` — public site URL
+- `UPLOAD_DIR` — image upload directory
+
+Database schema + seed: `solabliss_import.sql` (import via phpMyAdmin).

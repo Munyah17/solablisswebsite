@@ -81,6 +81,7 @@ async function runEstimate() {
     const { estimate } = await api('api/estimate.php', { method: 'POST', body: JSON.stringify(body) });
     lastEstimate = estimate;
     renderEstimate($('estimateResult'), estimate, true);
+    api('api/admin.php?action=audits', { method: 'POST', body: JSON.stringify({ ...body, estimate }) }).catch(() => { });
     $('estimateResult').scrollIntoView({ behavior: 'smooth' });
   } catch (e) {
     // Static deployment fallback - show basic calculation

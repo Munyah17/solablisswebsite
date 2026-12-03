@@ -29,13 +29,8 @@ if ($action === 'login') {
     $_SESSION['user_name'] = $user['name'];
     $_SESSION['user_role'] = $user['role'];
     
-    // Generate simple token (session-based)
-    $token = base64_encode(json_encode([
-        'id' => $user['id'],
-        'name' => $user['name'],
-        'role' => $user['role'],
-        'exp' => time() + (7 * 24 * 60 * 60) // 7 days
-    ]));
+    // Generate signed bearer token
+    $token = createAuthToken($user);
     
     jsonResponse([
         'token' => $token,
@@ -88,12 +83,12 @@ if ($action === 'register') {
     $_SESSION['user_name'] = $name;
     $_SESSION['user_role'] = 'client';
     
-    $token = base64_encode(json_encode([
+    $token = createAuthToken([
         'id' => $userId,
         'name' => $name,
-        'role' => 'client',
-        'exp' => time() + (7 * 24 * 60 * 60)
-    ]));
+        'email' => $email,
+        'role' => 'client'
+    ]);
     
     jsonResponse([
         'token' => $token,

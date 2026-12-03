@@ -1,0 +1,158 @@
+/* ==========================================================================
+   Solabliss admin shell — self-contained layout (replaces missing CoolAdmin UI)
+   ========================================================================== */
+
+body.app{
+  margin:0;
+  font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background:#f5f6fb;
+  color:#212529;
+  -webkit-font-smoothing:antialiased;
+}
+
+.page-wrapper{ display:flex; min-height:100vh; }
+
+/* ---------- sidebar ---------- */
+.menu-sidebar{
+  width:264px;
+  flex:0 0 264px;
+  background:#fff;
+  border-right:1px solid #e8e9ee;
+  position:sticky;
+  top:0;
+  height:100vh;
+  overflow-y:auto;
+  z-index:1040;
+}
+.menu-sidebar .logo{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:.75rem;
+  padding:1rem 1.25rem;
+  border-bottom:1px solid #eef0f3;
+}
+.logo-link{ display:flex; align-items:center; gap:.65rem; text-decoration:none; min-width:0; }
+.logo-mark{
+  width:36px;
+  height:36px;
+  border-radius:10px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-weight:800;
+  font-size:15px;
+  flex:0 0 auto;
+}
+.logo-text{ font-weight:700; color:#212529; font-size:16px; white-space:nowrap; }
+.sidebar-close{ display:none; background:none; border:none; font-size:18px; color:#6c757d; cursor:pointer; padding:.25rem; }
+.menu-sidebar__content{ padding:.75rem 0 1.5rem; }
+.navbar-sidebar .navbar__list{ list-style:none; margin:0; padding:0; }
+.navbar__list > li > a{
+  display:flex;
+  align-items:center;
+  gap:.7rem;
+  padding:.62rem 1.25rem;
+  color:#495057;
+  text-decoration:none;
+  font-size:.875rem;
+  font-weight:500;
+  border-left:3px solid transparent;
+  transition:color .15s, background .15s, border-color .15s;
+}
+.navbar__list > li > a i{ width:18px; text-align:center; flex:0 0 18px; color:#868e96; transition:color .15s; }
+.navbar__list > li > a:hover{ color:#4272d7; background:rgba(66,114,215,.06); }
+.navbar__list > li > a:hover i{ color:#4272d7; }
+.navbar__list > li > a.nav-active{ color:#4272d7 !important; background:rgba(66,114,215,.09) !important; border-left-color:#4272d7; }
+.navbar__list > li > a.nav-active i{ color:#4272d7; }
+
+/* ---------- content column ---------- */
+.page-container{ flex:1; min-width:0; display:flex; flex-direction:column; }
+.header-desktop{ background:#fff; border-bottom:1px solid #e8e9ee; position:sticky; top:0; z-index:1030; }
+.section__content--p30{ padding:1rem 1.5rem; }
+.header-wrap{ display:flex; align-items:center; gap:1rem; min-height:56px; }
+.sidebar-toggle{ background:none; border:none; font-size:18px; color:#495057; cursor:pointer; padding:.35rem .55rem; border-radius:.375rem; line-height:1; }
+.sidebar-toggle:hover{ background:#f1f3f5; color:#212529; }
+.header-button{ margin-left:auto; display:flex; align-items:center; gap:.85rem; flex-wrap:wrap; }
+.header-button a{ font-size:13px; color:#4272d7; text-decoration:none; display:inline-flex; align-items:center; gap:.35rem; }
+.header-button a:hover{ text-decoration:underline; }
+.main-content{ flex:1; }
+.container-fluid{ width:100%; padding:0; }
+.row{ display:block; }
+.col-md-12{ width:100%; }
+.copyright{ margin-top:2rem; padding-top:1rem; border-top:1px solid #eef0f3; text-align:center; color:#868e96; font-size:.75rem; }
+.copyright p{ margin:0; }
+
+/* ---------- mobile topbar ---------- */
+.header-mobile{ display:none; }
+.header-mobile__bar{ background:#fff; border-bottom:1px solid #e8e9ee; }
+.header-mobile-inner{ display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:.75rem 1rem; }
+.header-mobile .logo{ display:flex; align-items:center; gap:.6rem; }
+.header-mobile .logo-mark{ width:32px; height:32px; border-radius:9px; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:14px; }
+.header-mobile .logo-text{ font-weight:700; color:#212529; font-size:15px; }
+.header-mobile .js-sidebar-toggle{ background:none; border:none; font-size:20px; color:#333; cursor:pointer; padding:.25rem .5rem; }
+
+/* ---------- mobile sidebar (off-canvas) ---------- */
+@media (max-width:991.98px){
+  .page-wrapper{ display:block; }
+  .header-mobile{ display:block; }
+  .header-desktop{ display:none; }
+  .menu-sidebar{
+    position:fixed;
+    top:0;
+    left:-288px;
+    width:280px;
+    height:100vh;
+    transition:left .25s ease;
+    box-shadow:0 0 40px rgba(0,0,0,.18);
+  }
+  body.sidebar-open .menu-sidebar{ left:0; }
+  body.sidebar-open::after{
+    content:"";
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,.45);
+    z-index:1035;
+  }
+  .menu-sidebar{ z-index:1040; }
+  body.sidebar-open::after{ z-index:1035; }
+  .sidebar-close{ display:block; }
+  .section__content--p30{ padding:1rem; }
+}
+
+/* ---------- dark mode (must come after light base so it wins) ---------- */
+body.app.dark-mode{
+  background:#0b0b0d;
+  color:#e5e5e5;
+}
+body.app.dark-mode .menu-sidebar{
+  background:#0b0b0d;
+  border-right-color:#2a2a2e;
+}
+body.app.dark-mode .menu-sidebar .logo{ border-bottom-color:#2a2a2e; }
+body.app.dark-mode .logo-text,
+body.app.dark-mode .header-mobile .logo-text{ color:#e5e5e5; }
+body.app.dark-mode .navbar__list > li > a{ color:#a0a0a0; }
+body.app.dark-mode .navbar__list > li > a i{ color:#6b6b6b; }
+body.app.dark-mode .navbar__list > li > a:hover{ color:#FC6D05; background:rgba(252,109,5,.08); }
+body.app.dark-mode .navbar__list > li > a:hover i{ color:#FC6D05; }
+body.app.dark-mode .navbar__list > li > a.nav-active{
+  color:#FC6D05 !important;
+  background:rgba(252,109,5,.12) !important;
+  border-left-color:#FC6D05;
+}
+body.app.dark-mode .navbar__list > li > a.nav-active i{ color:#FC6D05; }
+body.app.dark-mode .header-desktop{
+  background:#141417;
+  border-bottom-color:#2a2a2e;
+}
+body.app.dark-mode .header-mobile__bar{
+  background:#141417;
+  border-bottom-color:#2a2a2e;
+}
+body.app.dark-mode .sidebar-toggle,
+body.app.dark-mode .header-mobile .js-sidebar-toggle{ color:#c0c0c0; }
+body.app.dark-mode .sidebar-toggle:hover,
+body.app.dark-mode .header-mobile .js-sidebar-toggle:hover{ background:#1a1a1d; color:#FC6D05; }
+body.app.dark-mode .header-button a{ color:#FC6D05; }
+body.app.dark-mode .copyright{ border-top-color:#2a2a2e; color:#6b6b6b; }
