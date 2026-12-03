@@ -302,7 +302,7 @@ async function delInvoice(id) { if (!confirm('Delete invoice?')) return; await a
 
 // ---------- projects ----------
 async function renderProjects() {
-  const list = await api('api/projects.php');
+  const list = await api('api/admin.php?action=projects');
   window._projects = list;
   $el('page').innerHTML = `<h1 class="page-h">Projects / Jobs Done <button class="btn btn-primary ml-3" onclick="projectEditor()">+ Add project</button></h1>
     <div class="grid md:grid-cols-2 xl:grid-cols-3 gap-4">${list.map(p => `
@@ -620,7 +620,9 @@ async function renderSettings() {
     'Financial': ['vat_rate', 'price_margin_pct', 'labour_base'],
     'Component pricing': ['price_panel_per_w', 'panel_unit_w', 'price_battery_kwh', 'price_inverter_per_w', 'price_controller', 'price_bos_pct', 'price_install_pct'],
     'Engineering defaults': ['default_sun_hours'],
-    'Integrations': ['sms_gateway_url', 'sms_gateway_key']
+    'Integrations': ['sms_gateway_url', 'sms_gateway_key'],
+    'Homepage Stats': ['stat_projects', 'stat_projects_label', 'stat_capacity', 'stat_capacity_label', 'stat_support', 'stat_support_label', 'stat_warranty', 'stat_warranty_label'],
+    'Recent Work': ['recent_work_count', 'recent_work_title', 'recent_work_subtitle', 'recent_work_view_all_text', 'recent_work_view_all_href']
   };
   $el('page').innerHTML = `<h1 class="page-h">Settings & Pricing Engine</h1>
     <div class="grid lg:grid-cols-2 gap-6">${Object.entries(groups).map(([g, keys]) => `
@@ -640,7 +642,14 @@ async function renderSettings() {
         </div>
         <input type="hidden" id="set_signature_png" value="${esc(s.signature_png || '')}">
       </div></div>
+    <div class="card mt-6"><h3 class="font-bold text-white mb-1">Hero Slider</h3>
+      <p class="text-xs text-slate-500 mb-4">Manage the homepage hero slider — up to 5 slides. Each slide has an image, eyebrow text, title, accent text, body and call-to-action buttons.</p>
+      <div id="heroSlidesList"></div>
+      <button class="btn btn-ghost mt-3" onclick="addHeroSlide()">+ Add slide</button>
+      <input type="hidden" id="set_hero_slides" value="${esc(s.hero_slides || '[]')}">
+    </div>
     <button class="btn btn-primary mt-6 !px-8 !py-3" onclick="saveSettings()">Save all settings</button>`;
+  renderHeroSlidesEditor(s.hero_slides);
 }
 async function saveSettings() {
   const body = {};
@@ -648,6 +657,63 @@ async function saveSettings() {
   await api('api/admin.php?action=settings', { method: 'PUT', body: JSON.stringify(body) });
   COMPANY = body;
   toast('Settings saved — estimator now uses new pricing');
+}
+
+// ---------- hero slides editor ----------
+let _heroSlides = [];
+function parseHeroSlides(jsonStr) {
+  try { const arr = JSON.parse(jsonStr || '[]'); return Array.isArray(arr) ? arr : []; } catch { return []; }
+}
+function renderHeroSlidesEditor(jsonStr) {
+  _heroSlides = parseHeroSlides(jsonStr);
+  syncHeroSlidesHidden();
+  const list = $el('heroSlidesList');
+  if (!list) return;
+  list.innerHTML = _heroSlides.map((s, i) => `
+    <div class="border border-white/10 rounded-lg p-4 mb-3" style="background:#101013">
+      <div class="flex justify-between items-center mb-3">
+        <span class="font-semibold text-white text-sm">Slide ${i + 1}</span>
+        <div class="flex gap-2">
+          ${i > 0 ? `<button class="btn btn-ghost !px-2 !py-1 text-xs" onclick="moveHeroSlide(${i},-1)">↑</button>` : ''}
+          ${i < _heroSlides.length - 1 ? `<button class="btn btn-ghost !px-2 !py-1 text-xs" onclick="moveHeroSlide(${i},1)">↓</button>` : ''}
+          <button class="btn btn-danger !px-2 !py-1 text-xs" onclick="removeHeroSlide(${i})">×</button>
+        </div>
+      </div>
+      <div class="grid sm:grid-cols-2 gap-2">
+        <input class="input !py-1.5 text-xs" placeholder="Image path (e.g. img/hero-solar.jpg)" value="${esc(s.image || '')}" onchange="_heroSlides[${i}].image=this.value;syncHeroSlidesHidden()">
+        <input class="input !py-1.5 text-xs" placeholder="Eyebrow text" value="${esc(s.eyebrow || '')}" onchange="_heroSlides[${i}].eyebrow=this.value;syncHeroSlidesHidden()">
+        <input class="input !py-1.5 text-xs sm:col-span-2" placeholder="Title (before accent)" value="${esc(s.title || '')}" onchange="_heroSlides[${i}].title=this.value;syncHeroSlidesHidden()">
+        <input class="input !py-1.5 text-xs sm:col-span-2" placeholder="Title accent (highlighted)" value="${esc(s.titleAccent || '')}" onchange="_heroSlides[${i}].titleAccent=this.value;syncHeroSlidesHidden()">
+        <textarea class="input !py-1.5 text-xs sm:col-span-2" rows="2" placeholder="Body text" onchange="_heroSlides[${i}].body=this.value;syncHeroSlidesHidden()">${esc(s.body || '')}</textarea>
+      </div>
+      <div class="mt-2">
+        <p class="text-xs text-slate-500 mb-1">Call-to-action buttons (max 3)</p>
+        ${(s.ctas || []).map((c, ci) => `
+          <div class="grid grid-cols-[1fr_1fr_auto_auto] gap-1.5 mb-1.5 items-center">
+            <input class="input !py-1 !px-2 text-xs" placeholder="Button text" value="${esc(c.text || '')}" onchange="_heroSlides[${i}].ctas[${ci}].text=this.value;syncHeroSlidesHidden()">
+            <input class="input !py-1 !px-2 text-xs" placeholder="Link (e.g. sizing.html)" value="${esc(c.href || '')}" onchange="_heroSlides[${i}].ctas[${ci}].href=this.value;syncHeroSlidesHidden()">
+            <label class="text-xs text-slate-400 whitespace-nowrap"><input type="checkbox" ${c.primary ? 'checked' : ''} onchange="_heroSlides[${i}].ctas[${ci}].primary=this.checked;syncHeroSlidesHidden()"> primary</label>
+            <button class="text-slate-500 hover:text-red-400 text-sm" onclick="_heroSlides[${i}].ctas.splice(${ci},1);renderHeroSlidesEditor(JSON.stringify(_heroSlides))">×</button>
+          </div>`).join('')}
+        ${(s.ctas || []).length < 3 ? `<button class="btn btn-ghost !px-2 !py-1 text-xs mt-1" onclick="_heroSlides[${i}].ctas.push({text:'',href:'',primary:false});renderHeroSlidesEditor(JSON.stringify(_heroSlides))">+ CTA</button>` : ''}
+      </div>
+    </div>`).join('') || '<p class="text-sm text-slate-500">No slides yet. Click "Add slide" to create one.</p>';
+}
+function addHeroSlide() {
+  if (_heroSlides.length >= 5) return toast('Maximum 5 slides');
+  _heroSlides.push({ image: 'img/hero-solar.jpg', eyebrow: '', title: '', titleAccent: '', body: '', ctas: [{ text: '', href: '', primary: true }] });
+  renderHeroSlidesEditor(JSON.stringify(_heroSlides));
+}
+function removeHeroSlide(i) { _heroSlides.splice(i, 1); renderHeroSlidesEditor(JSON.stringify(_heroSlides)); }
+function moveHeroSlide(i, dir) {
+  const j = i + dir;
+  if (j < 0 || j >= _heroSlides.length) return;
+  [_heroSlides[i], _heroSlides[j]] = [_heroSlides[j], _heroSlides[i]];
+  renderHeroSlidesEditor(JSON.stringify(_heroSlides));
+}
+function syncHeroSlidesHidden() {
+  const hidden = $el('set_hero_slides');
+  if (hidden) hidden.value = JSON.stringify(_heroSlides);
 }
 function uploadSignature(input) {
   const file = input?.files?.[0];
@@ -797,8 +863,9 @@ function commercialDoc({ title, kind, kicker, number, toName, toDetail, contact,
         <div><span>Due date</span> <b>${esc(due || '')}</b></div></div>
     </div>
     ${lineTable(items || [])}
-    <div class="settle">${payBlock()}${moneyBlock(rows)}</div>
-    ${noteBlock(extra)}`);
+    <div class="settle" style="justify-content:flex-end">${moneyBlock(rows)}</div>
+    ${noteBlock(extra)}
+    <div style="margin-top:20px">${payBlock()}</div>`);
 }
 async function printQuote(id) {
   const qq = window._quotes.find(x => x.id === id);
@@ -1072,7 +1139,7 @@ function assessReport(id) {
 
 // ---------- job reports ----------
 async function renderReports() {
-  const jobs = await api('api/projects.php');
+  const jobs = await api('api/admin.php?action=projects');
   window._jobs = jobs;
   $el('page').innerHTML = `<h1 class="page-h">Job Report Generator</h1>
     <p class="text-slate-400 text-sm mb-6 -mt-4">Generate a printable completion report for any recorded job — site history, scope, equipment and commercials included.</p>

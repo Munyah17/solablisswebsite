@@ -169,7 +169,78 @@ function getDefaultSettings() {
         'price_install_pct' => '15',
         'price_margin_pct' => '10',
         'default_sun_hours' => '5.2',
-        'labour_base' => '150'
+        'labour_base' => '150',
+        'stat_projects' => '',
+        'stat_projects_label' => 'Projects delivered',
+        'stat_capacity' => '',
+        'stat_capacity_label' => 'Capacity installed',
+        'stat_support' => '24/7',
+        'stat_support_label' => 'Support & monitoring',
+        'stat_warranty' => '25yr',
+        'stat_warranty_label' => 'Panel warranty',
+        'hero_slides' => json_encode([
+            [
+                'image' => 'img/hero-solar.jpg',
+                'eyebrow' => 'Solar engineering · consulting · contracting · tendering',
+                'title' => 'Renewable energy systems, ',
+                'titleAccent' => 'engineered properly.',
+                'body' => 'Solabliss designs, sizes, installs and maintains solar and backup power systems — domestic, commercial and industrial. Every system is engineered around real load data, not guesswork.',
+                'ctas' => [
+                    ['text' => 'Size my system →', 'href' => 'sizing.html', 'primary' => true],
+                    ['text' => 'AI cost estimator', 'href' => 'estimator.html', 'primary' => false],
+                    ['text' => 'View products', 'href' => 'products.html', 'primary' => false]
+                ]
+            ],
+            [
+                'image' => 'img/panel-array.jpg',
+                'eyebrow' => 'Commercial & Industrial',
+                'title' => 'Power your business ',
+                'titleAccent' => 'without the grid.',
+                'body' => 'From office blocks to manufacturing plants — we engineer commercial solar arrays that cut energy costs and keep operations running through outages.',
+                'ctas' => [
+                    ['text' => 'View projects', 'href' => 'projects.html', 'primary' => true],
+                    ['text' => 'Get a quote', 'href' => 'contact.html', 'primary' => false]
+                ]
+            ],
+            [
+                'image' => 'img/sunset-panels.jpg',
+                'eyebrow' => 'Residential Solutions',
+                'title' => 'Whole-home backup, ',
+                'titleAccent' => 'engineered for your loads.',
+                'body' => 'Lights, fridge, borehole pump, security — we size hybrid systems around your actual appliances so nothing important goes dark.',
+                'ctas' => [
+                    ['text' => 'Size my home system', 'href' => 'sizing.html', 'primary' => true],
+                    ['text' => 'See installations', 'href' => 'projects.html', 'primary' => false]
+                ]
+            ],
+            [
+                'image' => 'img/proj-domestic.jpg',
+                'eyebrow' => 'Net Metering & Grid-Tied',
+                'title' => 'Generate, consume, ',
+                'titleAccent' => 'export. Save on every unit.',
+                'body' => 'Grid-tied systems with net metering consultation — offset your daytime load and earn credit for excess generation.',
+                'ctas' => [
+                    ['text' => 'Learn more', 'href' => 'services.html', 'primary' => true],
+                    ['text' => 'Contact us', 'href' => 'contact.html', 'primary' => false]
+                ]
+            ],
+            [
+                'image' => 'img/proj-industrial.jpg',
+                'eyebrow' => 'Consulting & Tendering',
+                'title' => 'Engineering expertise ',
+                'titleAccent' => 'for complex projects.',
+                'body' => 'Load audits, system design, tender documentation and project management — we bring engineering rigour to every stage.',
+                'ctas' => [
+                    ['text' => 'Our services', 'href' => 'services.html', 'primary' => true],
+                    ['text' => 'Request consultation', 'href' => 'contact.html', 'primary' => false]
+                ]
+            ]
+        ]),
+        'recent_work_count' => '6',
+        'recent_work_title' => 'Recent work',
+        'recent_work_subtitle' => 'A selection of installations, upgrades and engineering engagements.',
+        'recent_work_view_all_text' => 'View all projects →',
+        'recent_work_view_all_href' => 'projects.html'
     ];
 }
 

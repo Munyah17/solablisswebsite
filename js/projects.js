@@ -32,7 +32,7 @@ function renderTowns() {
   for (const p of PROJECTS) {
     const t = p.town || 'Other';
     if (!towns[t]) towns[t] = { count: 0, kw: 0, value: 0, first: p };
-    towns[t].count++; towns[t].kw += p.capacity_kw || 0; towns[t].value += p.price || 0;
+    towns[t].count++; towns[t].kw += +p.capacity_kw || 0; towns[t].value += +p.price || 0;
   }
   $('townsView').innerHTML = Object.entries(towns).sort((a, b) => b[1].count - a[1].count).map(([town, s]) => `
     <button onclick="renderTown('${esc(town)}')" class="card !p-0 overflow-hidden text-left relative group">
@@ -78,7 +78,7 @@ function viewSite(id) {
   const p = PROJECTS.find(x => x.id === id);
   if (!p) return;
   let equipment = [];
-  try { equipment = JSON.parse(p.equipment_json || '[]'); } catch { }
+  try { equipment = typeof p.equipment_json === 'string' ? JSON.parse(p.equipment_json || '[]') : (p.equipment_json || []); } catch { }
   $('dTitle').textContent = p.site_name || p.title;
   $('dMeta').textContent = `${p.client || ''} · ${p.location || ''} · ${p.category}${p.capacity_kw ? ' · ' + p.capacity_kw + 'kW' : ''}`;
   $('dBody').innerHTML = `

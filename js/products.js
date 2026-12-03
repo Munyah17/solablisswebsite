@@ -48,32 +48,40 @@ function renderProducts() {
     let techSpecs = {};
     try { techSpecs = p.tech_specs_json ? JSON.parse(p.tech_specs_json) : {}; } catch { }
 
+    const catLabels = { panel: 'Solar Panel', inverter: 'Inverter', battery: 'Battery', controller: 'Controller', other: 'Accessory' };
+    const specs = [];
+    if (p.capacity_w) specs.push({ k: 'Power', v: (+p.capacity_w).toLocaleString() + 'W' });
+    if (p.capacity_kwh) specs.push({ k: 'Energy', v: (+p.capacity_kwh).toFixed(1) + 'kWh' });
+    if (p.warranty_years) specs.push({ k: 'Warranty', v: p.warranty_years + ' yrs' });
+    if (p.efficiency) specs.push({ k: 'Efficiency', v: p.efficiency + '%' });
+    if (p.dimensions) specs.push({ k: 'Dimensions', v: p.dimensions });
+    if (p.weight_kg) specs.push({ k: 'Weight', v: p.weight_kg + 'kg' });
+    if (p.supplier_ref) specs.push({ k: 'SKU', v: p.supplier_ref });
+    for (const [k, v] of Object.entries(techSpecs)) {
+      if (specs.length >= 5) break;
+      specs.push({ k, v: String(v) });
+    }
+    const highlightSpecs = specs.slice(0, 5);
+
     return `
-    <div class="card !p-5">
-      <div class="flex justify-between items-start mb-3">
-        <span class="badge bg-white/10">${p.category}</span>
-        ${p.preferred ? '<span class="text-sola-400 text-sm">★ Preferred</span>' : ''}
+    <div class="prod-card-v2">
+      <div class="prod-card-img-wrap">
+        <img src="${esc(p.image || 'img/panel-array.jpg')}" alt="${esc(p.brand)} ${esc(p.model)}" class="prod-card-img" loading="lazy" onerror="this.onerror=null;this.src='img/panel-array.jpg'">
+        <span class="prod-card-ribbon">${catLabels[p.category] || p.category}</span>
+        ${p.preferred ? '<span class="prod-card-preferred">★ Preferred</span>' : ''}
       </div>
-      <h3 class="font-bold text-white text-lg">${esc(p.brand)} ${esc(p.model)}</h3>
-      <p class="text-sm text-slate-400 mt-1">${esc(p.spec || '')}</p>
-      <div class="mt-4 space-y-2">
-        ${p.capacity_w ? `<div class="flex justify-between text-sm"><span class="text-slate-500">Capacity</span><span class="text-white">${p.capacity_w}W</span></div>` : ''}
-        ${p.capacity_kwh ? `<div class="flex justify-between text-sm"><span class="text-slate-500">Capacity</span><span class="text-white">${p.capacity_kwh}kWh</span></div>` : ''}
-        ${p.warranty_years ? `<div class="flex justify-between text-sm"><span class="text-slate-500">Warranty</span><span class="text-white">${p.warranty_years} years</span></div>` : ''}
-        ${p.efficiency ? `<div class="flex justify-between text-sm"><span class="text-slate-500">Efficiency</span><span class="text-white">${p.efficiency}%</span></div>` : ''}
-        ${p.dimensions ? `<div class="flex justify-between text-sm"><span class="text-slate-500">Dimensions</span><span class="text-white text-xs">${esc(p.dimensions)}</span></div>` : ''}
-        ${p.weight_kg ? `<div class="flex justify-between text-sm"><span class="text-slate-500">Weight</span><span class="text-white">${p.weight_kg}kg</span></div>` : ''}
-        ${p.supplier_ref ? `<div class="flex justify-between text-sm"><span class="text-slate-500">SKU</span><span class="text-white text-xs">${esc(p.supplier_ref)}</span></div>` : ''}
-        ${p.price_updated_at ? `<div class="flex justify-between text-sm"><span class="text-slate-500">Price updated</span><span class="text-white text-xs">${p.price_updated_at.slice(0, 10)}</span></div>` : ''}
-        <div class="flex justify-between text-sm"><span class="text-slate-500">Price</span><span class="text-sola-400 font-semibold">${fmt(p.price)}</span></div>
-      </div>
-      ${Object.keys(techSpecs).length > 0 ? `
-        <div class="mt-4 pt-3 border-t border-white/[0.06]">
-          <p class="text-xs text-slate-500 mb-2">Additional specs:</p>
-          ${Object.entries(techSpecs).map(([k, v]) => `<div class="flex justify-between text-xs"><span class="text-slate-500">${esc(k)}</span><span class="text-slate-300">${esc(v)}</span></div>`).join('')}
+      <div class="prod-card-body">
+        <h3 class="prod-card-title">${esc(p.brand)} ${esc(p.model)}</h3>
+        <p class="prod-card-desc">${esc(p.description || p.spec || '')}</p>
+        ${highlightSpecs.length ? `<div class="prod-card-specs">${highlightSpecs.map(s => `<div class="pcs-row"><span class="pcs-k">${esc(s.k)}</span><span class="pcs-v">${esc(s.v)}</span></div>`).join('')}</div>` : ''}
+        <div class="prod-card-footer">
+          <span class="prod-card-price">${fmt(p.price)}</span>
+          <div class="prod-card-btns">
+            <a href="contact.html" class="prod-btn prod-btn-buy">Buy Now</a>
+            <a href="sizing.html" class="prod-btn prod-btn-quote">Get a Quote</a>
+          </div>
         </div>
-      ` : ''}
-      <a href="sizing.html" class="btn btn-primary mt-4 block text-center !w-full">Get a quote</a>
+      </div>
     </div>
   `;
   }).join('');

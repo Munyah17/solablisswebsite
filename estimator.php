@@ -84,8 +84,8 @@ function pickProduct($cat, $need = []) {
         if ($b['preferred'] != $a['preferred']) {
             return $b['preferred'] - $a['preferred'];
         }
-        $capA = $a['capacity_w'] ?: $a['capacity_kwh'] ?: 1;
-        $capB = $b['capacity_w'] ?: $b['capacity_kwh'] ?: 1;
+        $capA = floatval($a['capacity_w']) > 0 ? floatval($a['capacity_w']) : (floatval($a['capacity_kwh']) > 0 ? floatval($a['capacity_kwh']) : 1);
+        $capB = floatval($b['capacity_w']) > 0 ? floatval($b['capacity_w']) : (floatval($b['capacity_kwh']) > 0 ? floatval($b['capacity_kwh']) : 1);
         $pricePerA = $a['price'] / $capA;
         $pricePerB = $b['price'] / $capB;
         if (abs($pricePerA - $pricePerB) > 0.01) {
@@ -273,7 +273,7 @@ function calculateEstimate($appliances, $opts = []) {
         $needsBattery ? "Storage: {$batteryKwh}kWh {$batteryType} bank at {$bankVoltage}V gives ~{$autonomyDays} day" . ($autonomyDays > 1 ? 's' : '') . " autonomy at " . round($DoD * 100) . "% depth-of-discharge." : 'Grid-tied configuration — no storage specified; export/load-offset optimised.',
         "Array: {$panelCount} x {$panelW}W (" . number_format($actualArrayW / 1000, 1) . "kWp) sized on {$sunHours} peak-sun-hours and " . round($sysEff * 100) . "% system efficiency.",
         "Recommended package class: {$pkg}.",
-        "Selected equipment: " . implode(', ', array_filter([$panelProd, $invProd, $battProd, $ctrlProd], function($p) { return $p !== null; })) ?: 'rate-based (no catalog match)'
+        "Selected equipment: " . implode(', ', array_map(function($p) { return $p ? trim(($p['brand'] ?? '') . ' ' . ($p['model'] ?? '')) : ''; }, array_filter([$panelProd, $invProd, $battProd, $ctrlProd], function($p) { return $p !== null; }))) ?: 'rate-based (no catalog match)'
     ];
     
     $rationale = implode(' ', $rationaleParts);

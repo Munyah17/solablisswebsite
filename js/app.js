@@ -23,12 +23,12 @@ const toast = m => { const t = $('toast'); if (!t) return alert(m); t.textConten
 let SETTINGS = {}, lastEstimate = null;
 
 const SERVICES = [
-  ['⚡', 'Consulting & Advisory', 'Energy audits, feasibility studies, load profiling, tender support and independent design review for renewable projects of any scale.'],
-  ['📐', 'Design & System Sizing', 'Engineered designs — array layout, battery autonomy, cable sizing, protection coordination — documented and simulation-backed.'],
-  ['🔧', 'Installations & Upgrades', 'Domestic, commercial and industrial solar installations, hybrid upgrades, battery retrofits and system expansions.'],
-  ['🏭', 'Industrial & Commercial', 'Three-phase systems, peak-shaving, power factor and demand management, generator integration and monitoring.'],
-  ['📄', 'Contracting & Tendering', 'Turnkey EPC delivery: bills of quantities, procurement, project management, commissioning and handover documentation.'],
-  ['🛠️', 'Service & Maintenance', 'Preventative maintenance plans, fault finding, inverter repairs, performance monitoring and warranty support.']
+  { icon: '⚡', title: 'Consulting & Advisory', desc: 'Energy audits, feasibility studies, load profiling, tender support and independent design review for renewable projects of any scale.', img: 'img/proj-consulting.jpg', link: 'contact.html' },
+  { icon: '📐', title: 'Design & System Sizing', desc: 'Engineered designs — array layout, battery autonomy, cable sizing, protection coordination — documented and simulation-backed.', img: 'img/panel-array.jpg', link: 'sizing.html' },
+  { icon: '🔧', title: 'Installations & Upgrades', desc: 'Domestic, commercial and industrial solar installations, hybrid upgrades, battery retrofits and system expansions.', img: 'img/proj-domestic.jpg', link: 'contact.html' },
+  { icon: '🏭', title: 'Industrial & Commercial', desc: 'Three-phase systems, peak-shaving, power factor and demand management, generator integration and monitoring.', img: 'img/proj-commercial.jpg', link: 'contact.html' },
+  { icon: '📄', title: 'Contracting & Tendering', desc: 'Turnkey EPC delivery: bills of quantities, procurement, project management, commissioning and handover documentation.', img: 'img/proj-industrial.jpg', link: 'contact.html' },
+  { icon: '🛠️', title: 'Service & Maintenance', desc: 'Preventative maintenance plans, fault finding, inverter repairs, performance monitoring and warranty support.', img: 'img/sunset-panels.jpg', link: 'contact.html' }
 ];
 
 // ---------- session tracking ----------
@@ -43,7 +43,8 @@ const SERVICES = [
 // ---------- shell injection (nav + footer + auth modal + toast) ----------
 const NAV_LINKS = [
   ['index.html', 'Home'], ['services.html', 'Services'], ['projects.html', 'Projects'],
-  ['products.html', 'Products'], ['sizing.html', 'System Sizing'], ['estimator.html', 'AI Estimator']
+  ['products.html', 'Products'], ['sizing.html', 'System Sizing'], ['estimator.html', 'AI Estimator'],
+  ['contact.html', 'Contact']
 ];
 document.addEventListener('DOMContentLoaded', async () => {
   SETTINGS = await api('api/settings.php').catch(() => ({}));
@@ -61,12 +62,25 @@ document.addEventListener('DOMContentLoaded', async () => {
       <div class="flex items-center gap-3">
         <button id="navAuthBtn" onclick="openAuth()" class="text-[13px] font-medium px-3.5 py-1.5 rounded-md border border-white/10 text-slate-300 hover:border-sola-500/60 hover:text-sola-400 transition">Sign in</button>
         <a href="sizing.html" class="hidden sm:block text-[13px] font-semibold px-3.5 py-1.5 rounded-md transition" style="background:#FC6D05;color:#0B1B4A">Get a quote</a>
+        <button id="navHamburger" class="md:hidden text-slate-300 hover:text-white p-1" aria-label="Menu" onclick="toggleMobileNav()">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
       </div>
     </div>
-    <div class="md:hidden flex gap-4 px-5 pb-3 overflow-x-auto">
-      ${NAV_LINKS.map(([h, l]) => `<a href="${h}" class="nav-a whitespace-nowrap ${here === h ? 'active' : ''}">${l}</a>`).join('')}
+  </nav>
+  <div id="mobileNavOverlay" class="mobile-nav-overlay" onclick="toggleMobileNav()"></div>
+  <div id="mobileNavSidebar" class="mobile-nav-sidebar">
+    <div class="mobile-nav-header">
+      <span class="font-semibold text-white">Menu</span>
+      <button onclick="toggleMobileNav()" class="text-slate-400 hover:text-white text-2xl leading-none" aria-label="Close">×</button>
     </div>
-  </nav>`);
+    <div class="mobile-nav-links">
+      ${NAV_LINKS.map(([h, l]) => `<a href="${h}" class="mobile-nav-link ${here === h ? 'active' : ''}" onclick="toggleMobileNav()">${l}</a>`).join('')}
+    </div>
+    <div class="mobile-nav-footer">
+      <button id="mobileAuthBtn" onclick="toggleMobileNav();openAuth()" class="mobile-nav-link" style="text-align:center">Sign in</button>
+    </div>
+  </div>`);
   document.body.insertAdjacentHTML('beforeend', `
   <footer class="border-t border-white/[0.08] mt-12">
     <div class="max-w-6xl mx-auto px-5 py-12 grid sm:grid-cols-2 lg:grid-cols-4 gap-10">
@@ -77,6 +91,23 @@ document.addEventListener('DOMContentLoaded', async () => {
         </a>
         <p class="mt-4 text-[13px] text-slate-500 leading-relaxed">${SETTINGS.tagline || 'Engineered renewable energy systems — domestic, commercial and industrial.'}</p>
         <p class="mt-4 text-[13px] text-slate-500 leading-relaxed">${SETTINGS.address || ''}<br>${SETTINGS.phone || ''}</p>
+        <div class="mt-4 flex gap-3">
+          <a href="https://facebook.com/solablisszimbabwe" target="_blank" rel="noopener" aria-label="Facebook" class="social-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+          </a>
+          <a href="https://x.com/solabliss_zim" target="_blank" rel="noopener" aria-label="Twitter/X" class="social-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+          </a>
+          <a href="https://tiktok.com/solabliss_zimbabwe" target="_blank" rel="noopener" aria-label="TikTok" class="social-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>
+          </a>
+          <a href="https://solabliss_zim" target="_blank" rel="noopener" aria-label="Instagram" class="social-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+          </a>
+          <a href="https://youtube.com/solabliss_zim" target="_blank" rel="noopener" aria-label="YouTube" class="social-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 00-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 00.502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 002.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 002.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+          </a>
+        </div>
       </div>
       <div>
         <p class="text-[12px] font-medium text-slate-400 uppercase tracking-wider mb-4">Site</p>
@@ -99,7 +130,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         <ul class="space-y-2.5 text-[13px] text-slate-500">
           <li><a href="sizing.html" class="hover:text-sola-400 transition">Free energy audit</a></li>
           <li><a href="estimator.html" class="hover:text-sola-400 transition">Instant AI estimate</a></li>
-          <li><a href="contact.html" class="hover:text-sola-400 transition">Talk to an engineer</a></li>
+          <li><a href="contact.html" class="hover:text-sola-400 transition">Contact us</a></li>
           <li><a class="hover:text-sola-400 transition" target="_blank" href="https://wa.me/${SETTINGS.whatsapp}?text=${encodeURIComponent('Hi Solabliss, I need help with a solar project.')}">WhatsApp us</a></li>
         </ul>
       </div>
@@ -131,9 +162,28 @@ document.addEventListener('DOMContentLoaded', async () => {
       <p id="authError" class="mt-2 text-[13px] text-red-400 hidden text-center"></p>
     </div>
   </div>
-  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] px-4 py-2.5 rounded-lg text-sm font-medium shadow-2xl text-center" style="background:#FC6D05;color:#0B1B4A;max-width:calc(100vw-2.5rem)"></div>`);
+  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] px-4 py-2.5 rounded-lg text-sm font-medium shadow-2xl text-center" style="background:#FC6D05;color:#0B1B4A;max-width:calc(100vw-2.5rem)"></div>
+  <a href="https://wa.me/263788684425?text=${encodeURIComponent('Hi Solabliss, I need help with a solar project.')}" target="_blank" rel="noopener" id="waFloat" aria-label="Chat on WhatsApp" style="position:fixed;bottom:24px;right:24px;z-index:65;width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 20px rgba(0,0,0,.4);transition:transform .2s;text-decoration:none;">
+    <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M16 2C8.268 2 2 8.268 2 16c0 2.6.718 5.03 1.972 7.107L2 30l7.107-1.972A13.96 13.96 0 0016 30c7.732 0 14-6.268 14-14S23.732 2 16 2zm0 25.6c-2.3 0-4.46-.62-6.32-1.706l-.45-.27-4.207 1.165 1.165-4.207-.27-.45A11.58 11.58 0 014.4 16C4.4 9.745 9.745 4.4 16 4.4s11.6 5.345 11.6 11.6-5.345 11.6-11.6 11.6zm6.42-8.68c-.35-.175-2.075-1.025-2.395-1.14-.32-.115-.555-.175-.79.175-.235.35-.91 1.14-1.115 1.375-.205.235-.41.263-.76.088-.35-.175-1.475-.545-2.81-1.74-1.04-.925-1.74-2.07-1.945-2.42-.205-.35-.022-.54.153-.715.157-.157.35-.41.525-.615.175-.205.235-.35.35-.585.115-.235.058-.44-.03-.615-.088-.175-.79-1.905-1.082-2.61-.285-.685-.575-.595-.79-.605-.205-.01-.44-.01-.675-.01-.235 0-.615.088-.94.44-.32.35-1.225 1.2-1.225 2.925 0 1.725 1.255 3.39 1.43 3.625.175.235 2.47 3.775 5.985 5.29.84.36 1.495.575 2.005.735.84.27 1.605.23 2.21.14.675-.1 2.075-.85 2.37-1.67.295-.82.295-1.525.207-1.67-.088-.145-.323-.235-.675-.41z" fill="#25D366"/></svg>
+  </a>
+  <script>document.getElementById('waFloat').addEventListener('mouseenter',function(){this.style.transform='scale(1.1)'});document.getElementById('waFloat').addEventListener('mouseleave',function(){this.style.transform='scale(1)'});</script>`);
   refreshNavAuth();
   document.getElementById('aPassword')?.addEventListener('keydown', e => { if (e.key === 'Enter') submitAuth(); });
+});
+
+// ---------- mobile nav sidebar ----------
+function toggleMobileNav() {
+  const sidebar = document.getElementById('mobileNavSidebar');
+  const overlay = document.getElementById('mobileNavOverlay');
+  if (!sidebar) return;
+  const open = sidebar.classList.toggle('open');
+  if (overlay) overlay.classList.toggle('open', open);
+  document.body.style.overflow = open ? 'hidden' : '';
+}
+
+// close on escape key
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') toggleMobileNav();
 });
 
 // ---------- auth ----------
