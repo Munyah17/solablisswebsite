@@ -8,8 +8,26 @@ define('DB_USER', 'root');
 define('DB_PASS', '');
 define('DB_CHARSET', 'utf8mb4');
 
-// Secret key for JWT tokens (generate a random string)
-define('JWT_SECRET', 'aadefa385d9af2984f44bc54f69bb3aa3375132d2752ba98cf792c4909219294');
+// Secret key for JWT tokens — reads from environment variable or generates a random one stored in a protected file.
+// NEVER commit a real JWT_SECRET to the repository.
+if (!defined('JWT_SECRET')) {
+    $envSecret = getenv('JWT_SECRET');
+    if ($envSecret) {
+        define('JWT_SECRET', $envSecret);
+    } else {
+        // Fallback: generate and persist a random secret in img/uploads (protected by .htaccess)
+        $secretFile = __DIR__ . '/img/uploads/.jwt_secret';
+        if (!is_dir(dirname($secretFile))) mkdir(dirname($secretFile), 0755, true);
+        if (file_exists($secretFile)) {
+            $stored = trim(file_get_contents($secretFile));
+            define('JWT_SECRET', $stored ?: bin2hex(random_bytes(32)));
+        } else {
+            $generated = bin2hex(random_bytes(32));
+            file_put_contents($secretFile, $generated);
+            define('JWT_SECRET', $generated);
+        }
+    }
+}
 
 // Site configuration
 define('SITE_URL', 'https://solablisszimbabwe.co.zw');

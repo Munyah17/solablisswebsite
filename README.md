@@ -45,7 +45,7 @@ Deploy to any PHP/MySQL host (cPanel/Apache recommended), create the MySQL datab
 ## Env / config
 
 - `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS` — MySQL credentials in `config.php`
-- `JWT_SECRET` — token signing secret (must be changed from the placeholder in production)
+- `JWT_SECRET` — token signing secret (set via environment variable, or auto-generated and stored in `img/uploads/.jwt_secret`)
 - `SITE_URL` — public site URL
 - `UPLOAD_DIR` — image upload directory
 

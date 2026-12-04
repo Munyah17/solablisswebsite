@@ -19,7 +19,7 @@ RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 </IfModule>
 
 # Protect sensitive files
-<FilesMatch "^(config\.php|database\.sql|solabliss_import\.sql|_preview.*\.html|_check.*\.php|_.*\.php)$">
+<FilesMatch "^(config\.php|database\.sql|solabliss_import\.sql|_preview.*\.html|_check.*\.php|_.*\.php|\.jwt_secret)$">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>
@@ -28,6 +28,11 @@ RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
         Deny from all
     </IfModule>
 </FilesMatch>
+
+# Deny access to hidden files in uploads
+<IfModule mod_rewrite.c>
+    RewriteRule ^img/uploads/\. - [F,L]
+</IfModule>
 
 # Protect .env files
 <FilesMatch "^\.env">

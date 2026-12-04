@@ -1,0 +1,24 @@
+# Environment files
+.env
+.env.*
+
+# Secrets and credentials
+img/uploads/.jwt_secret
+*.pem
+*.key
+
+# OS files
+Thumbs.db
+.DS_Store
+
+# IDE files
+.vscode/
+.idea/
+
+# Deployment artifacts
+solabliss deploy.zip
+* deploy.zip
+
+# Temp/preview files
+_preview*
+_check*

@@ -129,15 +129,17 @@ define('DB_USER', 'your_full_cpanel_db_user');
 define('DB_PASS', 'your_actual_db_password');
 define('DB_CHARSET', 'utf8mb4');
 
-// Secret key for JWT tokens (generate a random string)
-define('JWT_SECRET', 'your-secret-key-change-this-in-production');
+// Secret key for JWT tokens — set via environment variable or let it auto-generate.
+// Option A: Set in cPanel > MultiPHP INI Editor or .htaccess: SetEnv JWT_SECRET "your-64-char-hex-string"
+// Option B: Leave unset — config.php auto-generates a random secret stored in img/uploads/.jwt_secret
+// NEVER hardcode JWT_SECRET in config.php or commit it to the repository.
 
 // Site configuration
 define('SITE_URL', 'https://yourdomain.com');
 define('UPLOAD_DIR', __DIR__ . '/img/uploads');
 ```
 
-**Security:** Change `JWT_SECRET` to a random 32+ character string.
+**Security:** `JWT_SECRET` is no longer hardcoded. It reads from the `JWT_SECRET` environment variable, or auto-generates a random secret stored in `img/uploads/.jwt_secret` (protected by `.htaccess`). For production, set a strong secret via cPanel environment variables or `.htaccess` `SetEnv`.
 
 ### 5. Post-Import Security
 
@@ -269,7 +271,7 @@ public_html/  (or your subdirectory)
 ## Security Checklist
 
 - [ ] Changed the imported admin password
-- [ ] Set strong `JWT_SECRET` in `config.php`
+- [ ] Set `JWT_SECRET` environment variable or verify auto-generated secret works
 - [ ] Deleted `solabliss_import.sql` after import
 - [ ] Deleted `database.sql` if present
 - [ ] Enabled SSL/HTTPS
