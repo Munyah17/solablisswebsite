@@ -170,7 +170,7 @@ Ensure proper permissions:
 2. Test public pages (Home, Services, Projects, Products)
 3. Test sizing wizard and estimator
 4. Access admin panel: `https://yourdomain.com/admin.html`
-5. Login with admin credentials: **admin@solabliss.com** / **admin123**
+5. Login with admin credentials: **admin@solablisszimbabwe.co.zw** / **admin123**
 6. **Change the admin password immediately** (Admin → Users → edit admin user)
 
 ### 9. Configure SSL (Recommended)

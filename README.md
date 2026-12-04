@@ -40,7 +40,7 @@ Deploy to any PHP/MySQL host (cPanel/Apache recommended), create the MySQL datab
 - Admin panel: `/admin.html`
 - Client portal: `/portal.html`
 
-**Admin login:** `admin@solabliss.com` / `admin123` (change after first login)
+**Admin login:** `admin@solablisszimbabwe.co.zw` / `admin123` (change after first login)
 
 ## Env / config
 
