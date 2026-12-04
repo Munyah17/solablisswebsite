@@ -141,10 +141,10 @@ define('UPLOAD_DIR', __DIR__ . '/img/uploads');
 
 ### 5. Post-Import Security
 
-`solabliss_import.sql` already created the schema and seed data, so `seed.php` is not required for a fresh deployment.
+`solabliss_import.sql` already created the schema and seed data including the admin user.
 
 1. Delete `solabliss_import.sql` from the server after a successful import.
-2. If you uploaded `database.sql` or `seed.php` for an existing database, delete them after use.
+2. Delete `database.sql` if present (redundant — `solabliss_import.sql` has everything).
 3. Change the admin password immediately after first login.
 
 ### 6. Secure Sensitive Files
@@ -152,7 +152,7 @@ define('UPLOAD_DIR', __DIR__ . '/img/uploads');
 The `.htaccess` file already protects sensitive files, but verify:
 - `config.php` is not accessible via browser
 - `solabliss_import.sql` is deleted after import
-- `seed.php` / `database.sql` are deleted if present
+- `database.sql` is deleted if present
 
 ### 7. Set File Permissions
 
@@ -168,8 +168,8 @@ Ensure proper permissions:
 2. Test public pages (Home, Services, Projects, Products)
 3. Test sizing wizard and estimator
 4. Access admin panel: `https://yourdomain.com/admin.html`
-5. Login with the admin credentials created by `solabliss_import.sql`
-6. **Change the admin password immediately**
+5. Login with admin credentials: **admin@solabliss.com** / **admin123**
+6. **Change the admin password immediately** (Admin → Users → edit admin user)
 
 ### 9. Configure SSL (Recommended)
 
@@ -271,7 +271,7 @@ public_html/  (or your subdirectory)
 - [ ] Changed the imported admin password
 - [ ] Set strong `JWT_SECRET` in `config.php`
 - [ ] Deleted `solabliss_import.sql` after import
-- [ ] Deleted `seed.php` / `database.sql` if present
+- [ ] Deleted `database.sql` if present
 - [ ] Enabled SSL/HTTPS
 - [ ] Verified `.htaccess` is protecting sensitive files
 - [ ] Set proper file permissions

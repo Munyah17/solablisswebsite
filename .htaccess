@@ -19,7 +19,7 @@ RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 </IfModule>
 
 # Protect sensitive files
-<FilesMatch "^(config\.php|seed\.php|database\.sql|solabliss_import\.sql|generate_hash\.php)$">
+<FilesMatch "^(config\.php|database\.sql|solabliss_import\.sql|_preview.*\.html|_check.*\.php|_.*\.php)$">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>

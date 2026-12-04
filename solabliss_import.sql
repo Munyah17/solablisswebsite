@@ -281,7 +281,7 @@ CREATE TABLE IF NOT EXISTS `products` (
 
 -- Seed data
 INSERT INTO `users` (`name`, `email`, `phone`, `role`, `password_hash`, `created_at`) VALUES
-('Solabliss Admin', 'admin@solabliss.com', '+263770000000', 'admin', '$2y$10$81JpnVI6PpAw.AuqOrWZ8eH6IJiOXw27BlG1.akL3aHMzMXj1RWIC', NOW());
+('Solabliss Admin', 'admin@solabliss.com', '+263770000000', 'admin', '$2y$10$cl2BvtIgYDZ9UHbgEWZX2eC25WUX1QPX3LnxhrZimK4YfwlWnDVDu', NOW());
 
 INSERT INTO `appliances` (`name`, `watts`, `surge`, `category`, `default_hours`) VALUES
 ('LED Light (10W)', 10, 1, 'Lighting', 5),
